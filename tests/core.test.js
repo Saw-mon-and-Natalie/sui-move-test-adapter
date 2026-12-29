@@ -30,6 +30,10 @@ test('process streams, failures, extra matches, errors and cancellation', async 
 const assert = require('node:assert/strict');
 assert.deepEqual(process.argv.slice(2,4), ['move','test']);
 switch (process.argv[4]) {
+    case '--trace':
+        assert.deepEqual(process.argv.slice(5), ['full','a::b::foo']);
+        console.log('[ PASS ] a::b::foo');
+        break;
     case 'hang': setInterval(() => {}, 500); console.log('ready'); break;
     case 'compile': console.error('syntax error'); process.exitCode=1; break;
     case 'setup': console.log('Recov\\x1b[31mery phrase'); console.log('hidden'); break;
@@ -51,6 +55,8 @@ switch (process.argv[4]) {
         output += line;
         if (line.includes('ready')) controller.abort();
     });
+    const traced = await runSui(exe,cwd,'a::b::foo',controller.signal,()=>{},true,true);
+    assert.equal(traced.results.get('a::b::foo'),true);
     const report = await run();
     assert.match(output,/stderr\r\n/);
     for (const [label, code] of [['PASS',92], ['FAIL',91], ['TIMEOUT',93]]) {

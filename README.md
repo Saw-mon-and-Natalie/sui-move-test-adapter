@@ -16,6 +16,12 @@ Test Results preserves Sui and Move compiler colors. Plain PASS, FAIL and TIMEOU
 
 Discovery reads saved .move files under sources/ and tests/ without invoking Sui. It skips build, .git, node_modules and nested package contents. Changes trigger a debounced refresh. Use **Sui Move Tests: Refresh** from the Command Palette to rescan manually.
 
+## Debug a test
+
+Install or enable [Move Trace Debugger](https://marketplace.visualstudio.com/items?itemName=mysten.move-trace-debug). Save the file, set a breakpoint and choose **Debug Test** for one function in the gutter or Testing view. No launch.json is needed. The adapter runs `sui move test --trace full <qualified-name>` and opens the recorded execution, including for a failing assertion. Step through the replay and inspect locals after the test finishes. Package, module and multiple-test selections support Run only.
+
+Sui writes compressed traces beside Move.toml under `traces/`. For example, `example::demo::works` produces `traces/example__demo__works.json.zst`. Test Results shows the selected path. Substring matches can produce additional files. Repeating a debug run can overwrite traces. The adapter leaves them in place and skips replay if the selected trace is missing or unchanged. Keep `build/` available for source maps during replay. Add `/traces/` to the package's .gitignore to keep local execution data out of Git.
+
 ## How runs work
 
 A whole package runs once with `sui move test` in its directory. A module uses a qualified prefix ending in `::`. Individual functions use their full qualified names. Partial selections may require several CLI calls. **Sui filters by substring**, so additional tests (even excluded ones) can execute. Their output remains visible. Only exact selected names receive status updates. Sui evaluates expected failures. Cancellation skips unfinished selections.

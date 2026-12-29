@@ -100,9 +100,10 @@ async function createFallback(): Promise<string> {
 }
 
 export function runSui(executable: string, cwd: string, filter: string | undefined,
-    signal: AbortSignal, output: (line: string) => void, color = true): Promise<Report> {
+    signal: AbortSignal, output: (line: string) => void, color = true, trace = false): Promise<Report> {
     const report: Report = { results: new Map(), details: new Map(), diagnostic: '' };
     const args = ['move', 'test'];
+    if (trace) args.push('--trace', 'full');
     if (filter) args.push(filter);
     return withClientConfig(env => new Promise<Report>(resolve => {
         if (color) {

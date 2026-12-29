@@ -1,7 +1,7 @@
 import type * as vscode from 'vscode';
 import * as path from 'node:path';
 import { homedir } from 'node:os';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { ignored, scanPackage } from './discovery';
 import { outcome } from './runner';
 
@@ -9,6 +9,15 @@ function children(items: vscode.TestItemCollection) {
     const array: vscode.TestItem[] = [];
     items.forEach(item => array.push(item));
     return array;
+}
+
+async function traceVersion(file: string) {
+    try {
+        const info = await stat(file, { bigint: true });
+        if (info.isFile() && info.size > 0) return [info.ino, info.mtimeNs, info.size].join('/');
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
 }
 
 export function registerController(
@@ -23,6 +32,7 @@ export function registerController(
     }
 
     const controller = v.tests.createTestController('suiMoveTests', 'Sui Move');
+    const debugTag = new v.TestTag('suiMoveTests.function');
     const { workspace } = v;
     let generation = 0;
     let timer: NodeJS.Timeout | undefined;
@@ -49,6 +59,7 @@ export function registerController(
                     pkg.children.add(mod);
                 }
                 const item = controller.createTestItem(moduleId + '::' + test.name, test.name, uri);
+                item.tags = [debugTag];
                 item.range = new v.Range(position(source, test.start), position(source, test.end));
                 mod.children.add(item);
             }
@@ -84,7 +95,35 @@ export function registerController(
         watcher.onDidChange(schedule), workspace.onDidChangeWorkspaceFolders(() => schedule()),
         v.commands.registerCommand('suiMoveTests.refresh', refresh));
 
-    async function execute(request: vscode.TestRunRequest, token: vscode.CancellationToken) {
+    async function replay(run: vscode.TestRun, source: vscode.Uri, filter: string, trace: string,
+        previous: string | undefined, signal: AbortSignal) {
+        try {
+            const current = await traceVersion(trace);
+            if (signal.aborted) return;
+            if (!current || current === previous) throw new Error('No fresh trace at ' + trace);
+            run.appendOutput('Trace: ' + trace + '\r\n');
+            const started = await v.debug.startDebugging(workspace.getWorkspaceFolder(source), {
+                type: 'move-debug', request: 'launch', name: 'Debug ' + filter,
+                source: source.fsPath, traceInfo: filter, stopOnEntry: true,
+            });
+            if (!started) throw new Error('Move Trace Debugger did not start.');
+        } catch (error) {
+            run.appendOutput(String(error) + '\r\n');
+            void v.window.showErrorMessage('Cannot debug ' + filter + '. ' + String(error));
+        }
+    }
+
+    async function execute(request: vscode.TestRunRequest, token: vscode.CancellationToken, debug = false) {
+        if (debug) {
+            if (request.include?.length !== 1 || !request.include[0].tags.some(tag => tag.id === debugTag.id)) {
+                void v.window.showInformationMessage('Select one Move test function to debug.');
+                return;
+            }
+            if (!v.extensions.getExtension('mysten.move-trace-debug')) {
+                void v.window.showErrorMessage('Install or enable Move Trace Debugger (mysten.move-trace-debug) to debug tests.');
+                return;
+            }
+        }
         const run = controller.createTestRun(request);
         const abort = new AbortController();
         active.add(abort);
@@ -128,16 +167,27 @@ export function registerController(
                 const setting = config.get<string>('executable', 'sui');
                 const executable = setting.startsWith('~/') ? path.join(homedir(), setting.slice(2)) : setting;
                 tests.forEach(t => run.started(t));
-                run.appendOutput(cwd + ' > sui move test ' + (filter || '') + '\r\n');
+                run.appendOutput(cwd + ' > sui move test ' + (debug ? '--trace full ' : '') + (filter || '') + '\r\n');
                 try {
                     if (!workspace.isTrusted) throw new Error('Trust this workspace before running Sui.');
-                    const report = await runSui(executable, cwd, filter, abort.signal, line => run.appendOutput(line), color);
+                    const trace = debug && filter ? path.join(cwd, 'traces', filter.replace(/:/g, '_') + '.json.zst') : undefined;
+                    const previous = trace && await traceVersion(trace);
+                    if (abort.signal.aborted) {
+                        tests.forEach(t => run.skipped(t));
+                        continue;
+                    }
+                    const report = await runSui(executable, cwd, filter, abort.signal, line => run.appendOutput(line), color, debug);
                     if (report.error && !abort.signal.aborted) run.appendOutput(report.error + '\r\n');
                     for (const t of tests) {
                         if (abort.signal.aborted) { run.skipped(t); continue; }
                         const result = outcome(report, t.parent!.label + '::' + t.label);
                         if (result.state === 'passed') run.passed(t);
                         else run[result.state](t, new v.TestMessage(result.message));
+                    }
+                    // A failed assertion still produces a useful trace. Keep its test verdict
+                    // independent of whether VS Code can start the replay.
+                    if (trace && filter && !report.error && report.results.has(filter) && !abort.signal.aborted) {
+                        await replay(run, tests[0].uri!, filter, trace, previous, abort.signal);
                     }
                 } catch (error) {
                     tests.forEach(t => run.errored(t, new v.TestMessage(String(error))));
@@ -151,5 +201,7 @@ export function registerController(
         }
     }
     context.subscriptions.push(controller.createRunProfile('Run Sui Move Tests', v.TestRunProfileKind.Run, execute, true));
+    context.subscriptions.push(controller.createRunProfile('Debug Sui Move Test', v.TestRunProfileKind.Debug,
+        (request, token) => execute(request, token, true), true, debugTag));
     return refresh();
 }
