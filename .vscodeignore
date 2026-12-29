@@ -1,0 +1,4 @@
+**/*
+!out/*.js
+!README.md
+!package.json

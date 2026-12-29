@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Sui Move Test Adapter",
+      "type": "extensionHost",
+      "request": "launch",
+      "runtimeExecutable": "${execPath}",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}",
+        "${input:movePackage}"
+      ],
+      "outFiles": [
+        "${workspaceFolder}/out/**/*.js"
+      ],
+      "preLaunchTask": "Compile Sui Move Test Adapter",
+      "env": {
+        "PATH": "${env:HOME}/.local/bin:${env:PATH}"
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "movePackage",
+      "type": "promptString",
+      "description": "Absolute path to a Move package folder"
+    }
+  ]
+}
