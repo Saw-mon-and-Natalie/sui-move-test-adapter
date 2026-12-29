@@ -2,7 +2,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const Module = require('node:module');
+const { registerController } = require('#adapter/controller');
 
 class Items extends Map {
     constructor(parent) { super(); this.parent = parent; }
@@ -48,17 +48,11 @@ test('controller groups roots, runs once per package, respects selection, refres
             getConfiguration:()=>({get:()=> 'sui'})
         }
     };
-    const original = Module._load;
-    Module._load = function(name,...args) {
-        return name === 'vscode' ? api : original.call(this,name,...args);
-    };
-    let extension;
-    try { extension = require('../out/extension'); } finally { Module._load = original; }
-    t.mock.method(require('../out/runner'),'runSui',async (_,cwd,filter) => {
+    const runSui = async (_,cwd,filter) => {
         calls.push([cwd,filter]);
         return {results:new Map(['one::first','one::first_more','two::second'].map(n=>['example::'+n,true]))};
-    });
-    await extension.activate({subscriptions:[]});
+    };
+    await registerController({subscriptions:[]}, api, runSui, new Set());
     const groups = [...controller.items.values()];
     assert.equal(groups.length,2);
     assert.equal(groups[0].label,'example');

@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { discover, scanPackage } = require('../out/discovery');
-const { parseResult, outcome, runSui, withClientConfig, disposeClientConfig } = require('../out/runner');
+const { discover, scanPackage } = require('#adapter/discovery');
+const { parseResult, outcome, runSui, withClientConfig, disposeClientConfig } = require('#adapter/runner');
 
 test.afterEach(disposeClientConfig);
 

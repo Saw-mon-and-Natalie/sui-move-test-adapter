@@ -1,5 +1,8 @@
 # Sui Move Test Adapter
 
+[![Tests on main](https://img.shields.io/github/actions/workflow/status/Saw-mon-and-Natalie/sui-move-test-adapter/tests.yml?branch=main&label=tests)](https://github.com/Saw-mon-and-Natalie/sui-move-test-adapter/actions/workflows/tests.yml)
+[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code-Marketplace-007ACC)](https://marketplace.visualstudio.com/items?itemName=Saw-mon-and-Natalie.sui-move-test-adapter)
+
 Run Sui Move unit tests in VS Code's **Testing** view. Keep Mysten Move installed for language support. This adapter uses the built-in Testing API and needs no Test Explorer converter.
 
 ## Install and run
@@ -25,8 +28,12 @@ A whole package runs once with `sui move test` in its directory. A module uses a
 
 ## Development
 
-Use Node 22 or newer. Run `npm install`, `npm test`, then `npm run package`. The last command compiles TypeScript and builds a VSIX with vsce. There are no runtime npm dependencies.
+Use Bun and Node 22 or newer. Install dependencies with `bun install --frozen-lockfile`.
 
-To include the real CLI comparison, set `SUI_FIXTURE` to an absolute path to a disposable, passing Move package and optionally set `SUI_BIN` to the Sui executable before running `npm test`. Use an isolated HOME with the required Move dependencies cached. This runs both listing and the entire package. Without the variable the suite uses local fixtures, a fake process and a simulated Testing API.
+- `bun test` runs the tests directly against TypeScript source.
+- `bun run test` compiles TypeScript and runs the same tests under Node.
+- `bun run package` compiles TypeScript and builds a VSIX with vsce.
 
-For a manual smoke test, run `npm run compile` and launch `code --extensionDevelopmentPath="$PWD" /path/to/package`. Check navigation, gutter buttons, a failing assertion, cancellation, and adding or removing a saved test.
+To include the real CLI comparison, set `SUI_FIXTURE` to an absolute path to a disposable, passing Move package and optionally set `SUI_BIN` to the Sui executable before running `bun run test`. Use an isolated HOME with the required Move dependencies cached. This runs both listing and the entire package. Without the variable the suite uses local fixtures, a fake process and a simulated Testing API.
+
+For a manual smoke test, run `bun run compile` and launch `code --extensionDevelopmentPath="$PWD" /path/to/package`. Check navigation, gutter buttons, a failing assertion, cancellation, and adding or removing a saved test.

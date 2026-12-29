@@ -7,6 +7,13 @@
     "type": "git",
     "url": "https://github.com/Saw-mon-and-Natalie/sui-move-test-adapter.git"
   },
+  "badges": [
+    {
+      "url": "https://img.shields.io/github/actions/workflow/status/Saw-mon-and-Natalie/sui-move-test-adapter/tests.yml?branch=main&label=tests",
+      "href": "https://github.com/Saw-mon-and-Natalie/sui-move-test-adapter/actions/workflows/tests.yml",
+      "description": "Test status on main"
+    }
+  ],
   "version": "0.1.0",
   "private": true,
   "license": "UNLICENSED",
@@ -35,10 +42,16 @@
       }
     }
   },
+  "imports": {
+    "#adapter/*": {
+      "bun": "./src/*.ts",
+      "default": "./out/*.js"
+    }
+  },
   "scripts": {
     "compile": "node node_modules/typescript/bin/tsc -p .",
-    "vscode:prepublish": "npm run compile",
-    "test": "npm run compile && node --test tests/*.test.js",
+    "vscode:prepublish": "bun run compile",
+    "test": "bun run compile && node --test tests/*.test.js",
     "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
