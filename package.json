@@ -2,7 +2,11 @@
   "name": "sui-move-test-adapter",
   "displayName": "Sui Move Test Adapter",
   "description": "Discover and run Sui Move unit tests in the native Testing view.",
-  "publisher": "Saw-mon & Natalie",
+  "publisher": "Saw-mon-and-Natalie",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Saw-mon-and-Natalie/sui-move-test-adapter.git"
+  },
   "version": "0.1.0",
   "private": true,
   "license": "UNLICENSED",

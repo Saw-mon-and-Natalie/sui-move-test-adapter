@@ -5,7 +5,7 @@ Run Sui Move unit tests in VS Code's **Testing** view. Keep Mysten Move installe
 ## Install and run
 
 1. Install VS Code 1.90 or newer and the Sui CLI. The adapter uses your existing Sui client configuration when available. If client.yaml is missing, it supplies a temporary configuration with the mainnet build environment and an empty keystore shared by all test runs in the same VS Code extension host session. No wallet setup is needed. The temporary directory is removed when the extension deactivates.
-2. Choose **Extensions → … → Install from VSIX…** and select `sui-move-test-adapter-0.1.0.vsix`. Alternatively run `code --install-extension ./sui-move-test-adapter-0.1.0.vsix`.
+2. Search for **Sui Move Test Adapter** in Extensions or run `code --install-extension Saw-mon-and-Natalie.sui-move-test-adapter`. For a local build, choose **Extensions → … → Install from VSIX…** and select the generated VSIX.
 3. Open a trusted folder containing one or more Move.toml files. Multi-root workspaces are supported. If the editor cannot find Sui on PATH, set `"suiMoveTests.executable": "~/.local/bin/sui"` in Settings JSON. Use a path to the executable without flags.
 4. Save your files. Open **Testing** (beaker icon), expand a package and module, and click a test to open its declaration. Run a function from its gutter or use the tree to run a function, module, package or all tests. Use the stop button to cancel. Open **Test Results** for command output.
 
